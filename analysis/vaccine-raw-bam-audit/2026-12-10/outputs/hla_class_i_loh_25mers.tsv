@@ -1,0 +1,8 @@
+sample_label	bam_filename	HLA_B_07_02_frags	HLA_B_44_02_frags	HLA_B_07_02_pct	HLA_C_03_04_frags	HLA_C_05_01_frags	HLA_C_03_04_pct
+M-SAMPLE-004_NORM_DNA_37	m-raw-003_matched_normal_dna_grch37.bam	1685	1493	53.0	1214	1560	43.8
+M-SAMPLE-007_WBC_DNA_38	m-raw-023_caris_specimen_unresolved_dna.bam	6125	4424	58.1	4135	4814	46.2
+M-SAMPLE-001_PRIM_DNA_38	m-raw-017_caris_primary_tumour_dna.bam	2714	2115	56.2	1839	2167	45.9
+M-SAMPLE-006_NAT_TUM_37	m-raw-025_natera_tumour_input_dna.bam	2779	1782	60.9	1942	2077	48.3
+M-SAMPLE-007_CFDNA_26_38	m-raw-067_caris_assure_cell_free_dna.bam	3965	2352	62.8	1826	2438	42.8
+M-SAMPLE-001_PRIM_RNA_38	m-raw-011_caris_primary_tumour_rna.bam	3460	1171	74.7	1307	1664	44.0
+M-SAMPLE-002_RESEC_RNA_37	m-raw-001_resection_tumour_rna_grch37.bam	1869	634	74.7	613	768	44.4

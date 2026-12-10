@@ -1,0 +1,92 @@
+{
+  "PRKDC_M-VARIANT-013": {
+    "grch38": "chr8:47774175 A>C (- strand T>G)",
+    "grch37": "8:48686736 A>C",
+    "transcript": "ENST00000314191",
+    "stop_codon_change": "TGA -> GGA (Gly)",
+    "novel_cterm_extension_14aa": "GGLWESADRKHYIV",
+    "candidate_25aa_window": "GRTWEGWEPWMGGLWESADRKHYIV",
+    "slp_chemistry": {
+      "length": 25,
+      "gravy": -0.94,
+      "max_kd19": -0.69,
+      "cys_count": 0,
+      "net_charge_pH7_4": -0.9,
+      "motifs": []
+    },
+    "human_swissprot_20429_hits": {
+      "8mer": "0/14",
+      "9mer": "0/14",
+      "10mer": "0/14",
+      "11mer": "0/14"
+    },
+    "evidence": {
+      "prim_dna": "415/1316 (31.5%)",
+      "nat_tum_dna": "18/801 (2.25%)",
+      "prim_rna": "108/231 (46.8%)",
+      "resec_rna": "9/34 (26.5%)",
+      "wbc_dna": "7/3905 (0.18%)",
+      "norm_dna": "0/373",
+      "b7_43_proteomics": "127 distinct MS peptides (intensity=1,984,630.0; includes WT C-term TWEGWEPWM)"
+    }
+  },
+  "SOX9_M-VARIANT-005": {
+    "grch38": "chr17:72122717 A>T (+ strand, c.432-2A>T)",
+    "grch37": "17:70118858 A>T",
+    "transcript": "ENST00000245479",
+    "rna_intronic_alt_fraction": {
+      "prim_rna": "7483/7490 (99.9%)",
+      "resec_rna": "776/778 (99.7%)"
+    },
+    "isoforms_reconstructed": {
+      "intron1_retention": {
+        "translation": "LSKTLGKLWR*",
+        "novel_aa": 0,
+        "outcome": "immediate_stop"
+      },
+      "cryptic_3bp_upstream_72121822_72122715": {
+        "alt_reads_prim_rna": 56,
+        "translation": "LSKTLGKLWS*",
+        "novel_aa": 1,
+        "outcome": "immediate_stop"
+      },
+      "cryptic_165bp_upstream_72121822_72122553": {
+        "reads_prim_rna": 44,
+        "novel_54aa_tail": "KVMSCGCRQEGRWSCVQRKPSGLGRRLLPADLTVWRISLTPLPLFLCAPRPAPS",
+        "human_swissprot_20429_hits": {
+          "8mer": "0/54",
+          "9mer": "0/54",
+          "10mer": "0/54",
+          "11mer": "0/54"
+        },
+        "caveat": "Requires normal-tissue cryptic-splice and current-node verification before clinical consideration"
+      }
+    }
+  },
+  "NBPF15_M-VARIANT-030": {
+    "grch38": "chr1:144436930 C>T",
+    "grch37": "1:145123345 C>T (1q21.1 segmental duplication mapping gap on GRCh37)",
+    "uniprot_human_nbpf_105_entries_hits": "0/38 mutant 8-11mers",
+    "human_swissprot_20429_hits": "0/38 mutant 8-11mers",
+    "unique_mapping": {
+      "prim_dna_alt_mapq": "40-44 (0 multi-hit)",
+      "prim_rna_alt_mapq": "255 for 141/147 ALT reads"
+    }
+  },
+  "SMAD4_PTEN_resection_absence_statistics": {
+    "pooled_nat_tum_vaf_12_retained_clonal_variants": "155/8800 (1.76%)",
+    "SMAD4_G359E": {
+      "prim_dna": "271/1005 (27.0%)",
+      "nat_tum": "0/568",
+      "binom_p_nat_tum": 4.13e-05,
+      "resec_rna": "0/59",
+      "binom_p_resec_rna_at_20pct": 1.92e-06
+    },
+    "PTEN_R335stop": {
+      "prim_dna": "270/810 (33.3%)",
+      "nat_tum": "0/220",
+      "binom_p_nat_tum": 0.02,
+      "resec_rna": "0/17"
+    }
+  }
+}

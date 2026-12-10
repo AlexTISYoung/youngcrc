@@ -1,0 +1,28 @@
+{
+  "audit_date": "2026-12-10",
+  "pinned_repo_commit": "7fbd3ec",
+  "cross_checked_website_release": "1.77.15 (2026-12-09; Nov 26 Caris 506-variant GRCh38 VCF)",
+  "outputs": {
+    "hla_class_i_loh_25mers.tsv": {
+      "bytes": 802,
+      "sha256": "76ff221f9ef4f40ca2634f783451d274e70305cdd2622000b0a3e9845ca7184b"
+    },
+    "jlf_20_slp_chemistry_and_germline_phasing.tsv": {
+      "bytes": 2406,
+      "sha256": "bb424ea2977bdc953fff592b479e1b4074d60e54d0884a92c0fe7b6e2a552be2"
+    },
+    "prkdc_sox9_nbpf15_resolved.json": {
+      "bytes": 2932,
+      "sha256": "9f1ba2de87e634ffa4e04773628fc9ff7684d0d54185f05c8f7613ed925e5e4d"
+    },
+    "variant_retention_7bams.tsv": {
+      "bytes": 3316,
+      "sha256": "7cd629f9c3731a4609deccbb0b19193982875c11af486c06a884c7d9a0ca777e"
+    }
+  },
+  "pinned_local_inputs": {
+    "data/molecular/variants.csv": "dc608ab1fde6d30e2ccd63532d2dbeb78715375c4a71082006f5df9753553743",
+    "reports/jlf/peptide_candidate_list.csv": "489a3805d17b9351ba6e48020eb316136c7369027d026a15aba5d7c25e0b0d0a",
+    "data/proteomics/b7_43_2026-10-29/analysis/protein_groups.tsv": "e61d40c5975975f55b87f1d1a1c8447bdde9aa53cc7d8ed0d7d73c431c32b519"
+  }
+}
