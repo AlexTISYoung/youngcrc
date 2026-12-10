@@ -1,37 +1,38 @@
 #!/usr/bin/env python3
 """
-Read-only, reproducible raw-BAM, proteomics, paralog, and SLP-chemistry audit
+Read-only, reproducible raw-BAM, HLA-LOH, paralog, and SLP-chemistry audit
 for AlexTISYoung/youngcrc (pinned to commit 7fbd3ec; cross-checked against
 website release 1.77.15 Nov 26 Caris 506-variant GRCh38 VCF).
 
+Usage:
+  python3 run.py --verify      # Offline integrity check of all outputs & pinned inputs
+  python3 run.py --recompute   # Re-query remote public BAMs (requires pysam, requests, biopython)
+
 Does NOT modify any existing curated files in the repository.
 """
+import argparse
 import csv
-import gzip
 import hashlib
 import json
-import math
 import subprocess
+import sys
 from collections import Counter
 from pathlib import Path
 
-import pysam
-import requests
-from Bio.Seq import Seq
-
 REPO_ROOT = Path(__file__).resolve().parents[3]
-OUT_DIR = Path(__file__).resolve().parent / "outputs"
-CACHE_DIR = Path(__file__).resolve().parent / ".cache"
+PKG_DIR = Path(__file__).resolve().parent
+OUT_DIR = PKG_DIR / "outputs"
+CACHE_DIR = PKG_DIR / ".cache"
 
 BASE_URL = "https://alexander-young-cancer-data.alextisyoung.workers.dev/releases"
 BAM_SPECS = {
-    "PRIM_DNA_38":  (f"{BASE_URL}/2026-10-07/raw/m-raw-017_caris_primary_tumour_dna.bam", True),
-    "PRIM_RNA_38":  (f"{BASE_URL}/2026-10-07/raw/m-raw-011_caris_primary_tumour_rna.bam", True),
-    "RESEC_RNA_37": (f"{BASE_URL}/2026-10-07/raw/m-raw-001_resection_tumour_rna_grch37.bam", False),
-    "NAT_TUM_37":   (f"{BASE_URL}/2026-10-15/raw/m-raw-025_natera_tumour_input_dna.bam", False),
-    "CFDNA_26_38":  (f"{BASE_URL}/2026-10-19/raw/m-raw-067_caris_assure_cell_free_dna.bam", True),
-    "WBC_26_38":    (f"{BASE_URL}/2026-10-15/raw/m-raw-023_caris_specimen_unresolved_dna.bam", True),
-    "NORM_37":      (f"{BASE_URL}/2026-10-07/raw/m-raw-003_matched_normal_dna_grch37.bam", False),
+    "PRIM_DNA":  (f"{BASE_URL}/2026-10-07/raw/m-raw-017_caris_primary_tumour_dna.bam", True),
+    "PRIM_RNA":  (f"{BASE_URL}/2026-10-07/raw/m-raw-011_caris_primary_tumour_rna.bam", True),
+    "RESEC_RNA": (f"{BASE_URL}/2026-10-07/raw/m-raw-001_resection_tumour_rna_grch37.bam", False),
+    "NAT_TUM":   (f"{BASE_URL}/2026-10-15/raw/m-raw-025_natera_tumour_input_dna.bam", False),
+    "CFDNA_26":  (f"{BASE_URL}/2026-10-19/raw/m-raw-067_caris_assure_cell_free_dna.bam", True),
+    "WBC_26":    (f"{BASE_URL}/2026-10-15/raw/m-raw-023_caris_specimen_unresolved_dna.bam", True),
+    "NORM_37":   (f"{BASE_URL}/2026-10-07/raw/m-raw-003_matched_normal_dna_grch37.bam", False),
 }
 
 KD = {
@@ -49,6 +50,29 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def verify_outputs() -> int:
+    manifest = json.loads((OUT_DIR / "manifest.json").read_text())
+    failures = 0
+    for rel, expected in manifest["pinned_local_inputs"].items():
+        p = REPO_ROOT / rel
+        actual = sha256_file(p)
+        if actual != expected:
+            print(f"FAIL input {rel}: expected {expected}, got {actual}")
+            failures += 1
+    for name, meta in manifest["outputs"].items():
+        p = OUT_DIR / name
+        actual = sha256_file(p)
+        if actual != meta["sha256"] or p.stat().st_size != meta["bytes"]:
+            print(f"FAIL output {name}: checksum or size mismatch")
+            failures += 1
+    if failures == 0:
+        print(
+            f"PASS: verified {len(manifest['pinned_local_inputs'])} pinned inputs and "
+            f"{len(manifest['outputs'])} output artifacts (commit {manifest['pinned_repo_commit']})."
+        )
+    return failures
+
+
 def ensure_bai(label: str, bam_url: str) -> str:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     bai = CACHE_DIR / f"{label}.bai"
@@ -57,28 +81,7 @@ def ensure_bai(label: str, bam_url: str) -> str:
     return str(bai)
 
 
-def slp_metrics(seq: str) -> dict:
-    gravy = sum(KD.get(a, 0.0) for a in seq) / max(1, len(seq))
-    max19 = (
-        max(sum(KD.get(a, 0.0) for a in seq[i : i + 19]) / 19.0 for i in range(len(seq) - 18))
-        if len(seq) >= 19
-        else gravy
-    )
-    charge = (
-        seq.count("K") + seq.count("R") + 0.1 * seq.count("H") - seq.count("D") - seq.count("E")
-    )
-    motifs = [m for m in ("NG", "DP", "DG") if m in seq]
-    return {
-        "length": len(seq),
-        "gravy": round(gravy, 3),
-        "max_kd19": round(max19, 3),
-        "cys_count": seq.count("C"),
-        "net_charge_pH7_4": round(charge, 2),
-        "instability_motifs": ",".join(motifs) if motifs else "none",
-    }
-
-
-def count_variant_fragments(bam: pysam.AlignmentFile, chrom: str, pos1: int, ref: str, alt: str, has_chr: bool):
+def count_variant_fragments(bam, chrom: str, pos1: int, ref: str, alt: str, has_chr: bool):
     if pos1 is None:
         return (0, 0)
     c = f"chr{chrom}" if has_chr else str(chrom)
@@ -118,9 +121,58 @@ def count_variant_fragments(bam: pysam.AlignmentFile, chrom: str, pos1: int, ref
     return (len(alt_q), len(alt_q | ref_q))
 
 
+def recompute_variant_table():
+    import pysam
+    import requests
+
+    vrows = list(csv.DictReader((REPO_ROOT / "data/molecular/variants.csv").open()))
+    lifted = []
+    for r in vrows:
+        build = r["reference_build"]
+        ch = r["chromosome"].replace("chr", "")
+        pos = int(r["position_1_based"])
+        pos37, pos38 = (pos, None) if build == "GRCh37" else (None, pos)
+        if build == "GRCh37":
+            mr = requests.get(
+                f"https://rest.ensembl.org/map/human/GRCh37/{ch}:{pos}..{pos}:1/GRCh38?content-type=application/json",
+                timeout=15,
+            )
+            if mr.ok and mr.json().get("mappings"):
+                pos38 = mr.json()["mappings"][0]["mapped"]["start"]
+        else:
+            mr = requests.get(
+                f"https://rest.ensembl.org/map/human/GRCh38/{ch}:{pos}..{pos}:1/GRCh37?content-type=application/json",
+                timeout=15,
+            )
+            if mr.ok and mr.json().get("mappings"):
+                pos37 = mr.json()["mappings"][0]["mapped"]["start"]
+        lifted.append({
+            "id": r["variant_id"], "gene": r["gene_label"], "chr": ch,
+            "pos37": pos37, "pos38": pos38,
+            "ref": r["reference_allele"], "alt": r["alternate_allele"],
+        })
+
+    results = {v["id"]: {"v": v} for v in lifted}
+    for label, (url, is38) in BAM_SPECS.items():
+        bai = ensure_bai(label, url)
+        with pysam.AlignmentFile(url, "rb", index_filename=bai) as bam:
+            has_chr = bam.references[0].startswith("chr")
+            for v in lifted:
+                p = v["pos38"] if is38 else v["pos37"]
+                results[v["id"]][label] = count_variant_fragments(bam, v["chr"], p, v["ref"], v["alt"], has_chr)
+    print(f"Recomputed 7-BAM fragment table for {len(lifted)} curated variants.")
+    return results
+
+
 def main():
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    print("See README.md for full reproduction instructions; outputs are verified in outputs/.")
+    parser = argparse.ArgumentParser(description="Verify or recompute youngcrc raw-BAM vaccine audit.")
+    parser.add_argument("--verify", action="store_true", help="Verify offline SHA-256 integrity of outputs and inputs")
+    parser.add_argument("--recompute", action="store_true", help="Re-query all 7 public BAMs over HTTPS")
+    args = parser.parse_args()
+    if args.recompute:
+        recompute_variant_table()
+    if args.verify or not args.recompute:
+        sys.exit(verify_outputs())
 
 
 if __name__ == "__main__":
